@@ -1,0 +1,245 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<DataCompositionSchema xmlns="http://v8.1c.ru/8.1/data-composition-system/schema" xmlns:dcscom="http://v8.1c.ru/8.1/data-composition-system/common" xmlns:dcscor="http://v8.1c.ru/8.1/data-composition-system/core" xmlns:dcsset="http://v8.1c.ru/8.1/data-composition-system/settings" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<dataSource>
+		<name>ИсточникДанных1</name>
+		<dataSourceType>Local</dataSourceType>
+	</dataSource>
+	<dataSet xsi:type="DataSetQuery">
+		<name>НаборДанных1</name>
+		<field xsi:type="DataSetFieldField">
+			<dataPath>Категория</dataPath>
+			<field>Категория</field>
+			<title xsi:type="v8:LocalStringType">
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Категория</v8:content>
+				</v8:item>
+			</title>
+		</field>
+		<field xsi:type="DataSetFieldField">
+			<dataPath>ВсегоСтудентов</dataPath>
+			<field>ВсегоСтудентов</field>
+			<title xsi:type="v8:LocalStringType">
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Всего студентов</v8:content>
+				</v8:item>
+			</title>
+			<role>
+				<dcscom:dimension>true</dcscom:dimension>
+			</role>
+		</field>
+		<field xsi:type="DataSetFieldField">
+			<dataPath>СреднееЧислоПопыток</dataPath>
+			<field>СреднееЧислоПопыток</field>
+			<title xsi:type="v8:LocalStringType">
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Среднее число попыток</v8:content>
+				</v8:item>
+			</title>
+			<role>
+				<dcscom:dimension>true</dcscom:dimension>
+			</role>
+		</field>
+		<field xsi:type="DataSetFieldField">
+			<dataPath>СдалоС1Раза</dataPath>
+			<field>СдалоС1Раза</field>
+			<title xsi:type="v8:LocalStringType">
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Сдали с1-го раза</v8:content>
+				</v8:item>
+			</title>
+			<role>
+				<dcscom:dimension>true</dcscom:dimension>
+			</role>
+		</field>
+		<field xsi:type="DataSetFieldField">
+			<dataPath>ОбщийПроцентСдачи</dataPath>
+			<field>ОбщийПроцентСдачи</field>
+			<title xsi:type="v8:LocalStringType">
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>Общий % сдачи</v8:content>
+				</v8:item>
+			</title>
+			<role>
+				<dcscom:dimension>true</dcscom:dimension>
+			</role>
+		</field>
+		<dataSource>ИсточникДанных1</dataSource>
+		<query>ВЫБРАТЬ
+	КОЛИЧЕСТВО(РезультатыЭкзамена.Студент) / КОЛИЧЕСТВО(РАЗЛИЧНЫЕ РезультатыЭкзамена.Студент) КАК СрЧислоПопыток
+ПОМЕСТИТЬ СреднееЧислоПопыток
+ИЗ
+	РегистрСведений.РезультатыЭкзамена КАК РезультатыЭкзамена
+;
+
+////////////////////////////////////////////////////////////////////////////////
+ВЫБРАТЬ
+	КОЛИЧЕСТВО(РАЗЛИЧНЫЕ РезультатыЭкзамена.Студент) КАК СдалоЛюдей
+ПОМЕСТИТЬ ВсегоСдалоЛюдей
+ИЗ
+	РегистрСведений.РезультатыЭкзамена КАК РезультатыЭкзамена
+ГДЕ
+	РезультатыЭкзамена.РезультатТеории = "Сдан"
+	И РезультатыЭкзамена.РезультатВождения = "Сдан"
+
+СГРУППИРОВАТЬ ПО
+	РезультатыЭкзамена.РезультатТеории,
+	РезультатыЭкзамена.РезультатВождения
+;
+
+////////////////////////////////////////////////////////////////////////////////
+ВЫБРАТЬ
+	РезультатыЭкзамена.Студент КАК Имя,
+	МИНИМУМ(РезультатыЭкзамена.Дата) КАК Дата
+ПОМЕСТИТЬ ПервыеПопытки
+ИЗ
+	РегистрСведений.РезультатыЭкзамена КАК РезультатыЭкзамена
+
+СГРУППИРОВАТЬ ПО
+	РезультатыЭкзамена.Студент
+;
+
+////////////////////////////////////////////////////////////////////////////////
+ВЫБРАТЬ
+	КОЛИЧЕСТВО(РезультатыЭкзамена.Студент) КАК СдалоС1Раза
+ПОМЕСТИТЬ СдалоСПервРаза
+ИЗ
+	РегистрСведений.РезультатыЭкзамена КАК РезультатыЭкзамена
+		ВНУТРЕННЕЕ СОЕДИНЕНИЕ ПервыеПопытки КАК ПервыеПопытки
+		ПО (ПервыеПопытки.Имя = РезультатыЭкзамена.Студент)
+			И (ПервыеПопытки.Дата = РезультатыЭкзамена.Дата)
+ГДЕ
+	РезультатыЭкзамена.РезультатТеории = "Сдан"
+	И РезультатыЭкзамена.РезультатВождения = "Сдан"
+;
+
+////////////////////////////////////////////////////////////////////////////////
+ВЫБРАТЬ
+	РезультатыЭкзамена.Студент.Категория КАК Категория,
+	КОЛИЧЕСТВО(РАЗЛИЧНЫЕ РезультатыЭкзамена.Студент) КАК ВсегоСтудентов,
+	СдалоСПервРаза.СдалоС1Раза / КОЛИЧЕСТВО(РАЗЛИЧНЫЕ РезультатыЭкзамена.Студент) * 100 КАК СдалоС1Раза,
+	СреднееЧислоПопыток.СрЧислоПопыток КАК СреднееЧислоПопыток,
+	ВсегоСдалоЛюдей.СдалоЛюдей / КОЛИЧЕСТВО(РАЗЛИЧНЫЕ РезультатыЭкзамена.Студент) * 100 КАК ОбщийПроцентСдачи
+ИЗ
+	РегистрСведений.РезультатыЭкзамена КАК РезультатыЭкзамена,
+	СреднееЧислоПопыток КАК СреднееЧислоПопыток,
+	ВсегоСдалоЛюдей КАК ВсегоСдалоЛюдей,
+	СдалоСПервРаза КАК СдалоСПервРаза
+
+СГРУППИРОВАТЬ ПО
+	РезультатыЭкзамена.Студент.Категория,
+	СреднееЧислоПопыток.СрЧислоПопыток,
+	ВсегоСдалоЛюдей.СдалоЛюдей,
+	СдалоСПервРаза.СдалоС1Раза</query>
+	</dataSet>
+	<totalField>
+		<dataPath>ВсегоСтудентов</dataPath>
+		<expression>Максимум(ВсегоСтудентов)</expression>
+	</totalField>
+	<totalField>
+		<dataPath>ОбщийПроцентСдачи</dataPath>
+		<expression>Максимум(ОбщийПроцентСдачи)</expression>
+	</totalField>
+	<totalField>
+		<dataPath>СдалоС1Раза</dataPath>
+		<expression>Максимум(СдалоС1Раза)</expression>
+	</totalField>
+	<totalField>
+		<dataPath>СреднееЧислоПопыток</dataPath>
+		<expression>Максимум(СреднееЧислоПопыток)</expression>
+	</totalField>
+	<settingsVariant>
+		<dcsset:name>Основной</dcsset:name>
+		<dcsset:presentation xsi:type="xs:string">Основной</dcsset:presentation>
+		<dcsset:settings xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows">
+			<dcsset:selection>
+				<dcsset:item xsi:type="dcsset:SelectedItemField">
+					<dcsset:field>ВсегоСтудентов</dcsset:field>
+				</dcsset:item>
+				<dcsset:item xsi:type="dcsset:SelectedItemField">
+					<dcsset:field>СдалоС1Раза</dcsset:field>
+				</dcsset:item>
+				<dcsset:item xsi:type="dcsset:SelectedItemField">
+					<dcsset:field>СреднееЧислоПопыток</dcsset:field>
+				</dcsset:item>
+				<dcsset:item xsi:type="dcsset:SelectedItemField">
+					<dcsset:field>ОбщийПроцентСдачи</dcsset:field>
+				</dcsset:item>
+			</dcsset:selection>
+			<dcsset:conditionalAppearance>
+				<dcsset:item>
+					<dcsset:selection>
+						<dcsset:item>
+							<dcsset:field>ОбщийПроцентСдачи</dcsset:field>
+						</dcsset:item>
+						<dcsset:item>
+							<dcsset:field>СдалоС1Раза</dcsset:field>
+						</dcsset:item>
+					</dcsset:selection>
+					<dcsset:filter/>
+					<dcsset:appearance>
+						<dcscor:item xsi:type="dcsset:SettingsParameterValue">
+							<dcscor:parameter>Формат</dcscor:parameter>
+							<dcscor:value xsi:type="v8:LocalStringType">
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>ЧЦ=5; ЧДЦ=0; ЧФ=Ч%</v8:content>
+								</v8:item>
+							</dcscor:value>
+						</dcscor:item>
+					</dcsset:appearance>
+				</dcsset:item>
+				<dcsset:item>
+					<dcsset:selection>
+						<dcsset:item>
+							<dcsset:field>СреднееЧислоПопыток</dcsset:field>
+						</dcsset:item>
+					</dcsset:selection>
+					<dcsset:filter/>
+					<dcsset:appearance>
+						<dcscor:item xsi:type="dcsset:SettingsParameterValue">
+							<dcscor:parameter>Формат</dcscor:parameter>
+							<dcscor:value xsi:type="v8:LocalStringType">
+								<v8:item>
+									<v8:lang>ru</v8:lang>
+									<v8:content>ЧДЦ=1</v8:content>
+								</v8:item>
+							</dcscor:value>
+						</dcscor:item>
+					</dcsset:appearance>
+				</dcsset:item>
+			</dcsset:conditionalAppearance>
+			<dcsset:outputParameters>
+				<dcscor:item xsi:type="dcsset:SettingsParameterValue">
+					<dcscor:parameter>ГоризонтальноеРасположениеОбщихИтогов</dcscor:parameter>
+					<dcscor:value xsi:type="dcscor:DataCompositionTotalPlacement">None</dcscor:value>
+				</dcscor:item>
+				<dcscor:item xsi:type="dcsset:SettingsParameterValue">
+					<dcscor:parameter>ВертикальноеРасположениеОбщихИтогов</dcscor:parameter>
+					<dcscor:value xsi:type="dcscor:DataCompositionTotalPlacement">None</dcscor:value>
+				</dcscor:item>
+			</dcsset:outputParameters>
+			<dcsset:item xsi:type="dcsset:StructureItemGroup">
+				<dcsset:groupItems>
+					<dcsset:item xsi:type="dcsset:GroupItemField">
+						<dcsset:field>Категория</dcsset:field>
+						<dcsset:groupType>Items</dcsset:groupType>
+						<dcsset:periodAdditionType>None</dcsset:periodAdditionType>
+						<dcsset:periodAdditionBegin xsi:type="xs:dateTime">0001-01-01T00:00:00</dcsset:periodAdditionBegin>
+						<dcsset:periodAdditionEnd xsi:type="xs:dateTime">0001-01-01T00:00:00</dcsset:periodAdditionEnd>
+					</dcsset:item>
+				</dcsset:groupItems>
+				<dcsset:order>
+					<dcsset:item xsi:type="dcsset:OrderItemAuto"/>
+				</dcsset:order>
+				<dcsset:selection>
+					<dcsset:item xsi:type="dcsset:SelectedItemAuto"/>
+				</dcsset:selection>
+			</dcsset:item>
+		</dcsset:settings>
+	</settingsVariant>
+</DataCompositionSchema>
